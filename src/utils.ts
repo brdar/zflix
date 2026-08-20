@@ -1,5 +1,5 @@
 import { difference, isNumber, isString, indexOf } from "lodash";
-import * as filesizeParser from "filesize-parser";
+import filesizeParser from "filesize-parser";
 import { createWriteStream } from "fs";
 import * as inquirer from "inquirer";
 import * as path from "path";
@@ -17,7 +17,7 @@ const Utils = {
 
     if (!online)
       throw new Error(
-        colors.red("Looks like you are offline, try again later.\n")
+        colors.red("Looks like you are offline, try again later.\n"),
       );
   },
 
@@ -145,21 +145,21 @@ const Utils = {
       isAppSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.appRe
+          Utils.webtorrent.options.appRe,
         );
       },
 
       isSubtitlesSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.subtitlesRe
+          Utils.webtorrent.options.subtitlesRe,
         );
       },
 
       isOutSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.outRe
+          Utils.webtorrent.options.outRe,
         );
       },
 
@@ -189,7 +189,7 @@ const Utils = {
           Utils.webtorrent.options.isAppSet(defaults)
         ) {
           defaults = defaults.filter(
-            (option) => !option.match(Utils.webtorrent.options.appRe)
+            (option) => !option.match(Utils.webtorrent.options.appRe),
           );
         }
 
@@ -206,7 +206,7 @@ const Utils = {
         ) {
           options = Utils.webtorrent.options.setApp(
             dynamics,
-            Config.outputs.favorites[0] || Config.outputs.available[0]
+            Config.outputs.favorites[0] || Config.outputs.available[0],
           );
         }
 

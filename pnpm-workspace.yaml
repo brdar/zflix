@@ -1,0 +1,8 @@
+allowBuilds:
+  bufferutil: true
+  ip-set: true
+  node-datachannel: true
+  protobufjs: true
+  spawn-sync: true
+  utf-8-validate: true
+  utp-native: true

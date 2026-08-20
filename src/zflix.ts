@@ -1,7 +1,7 @@
+import { spawnSync } from "node:child_process";
 import { without } from "lodash";
 import OpenSubtitles from "opensubtitles-api";
 import parseTorrent from "parse-torrent";
-import { resolve } from "path";
 import prompt from "inquirer-helpers";
 import { colors } from "./tiny-colors";
 import torrentSearch from "torrent-search-api";
@@ -29,12 +29,12 @@ export class Zflix {
             "Which language?",
             Utils.prompt.parseList(
               Config.subtitles.languages.available,
-              Config.subtitles.languages.favorites
-            )
+              Config.subtitles.languages.favorites,
+            ),
           ),
           languageCode = Utils.language.getCode(languageName),
           spinner = ora(
-            `Waiting for "${colors.bold("OpenSubtitles")}"...`
+            `Waiting for "${colors.bold("OpenSubtitles")}"...`,
           ).start(),
           subtitlesAll = await this.getSubtitles(torrent.title, languageCode);
 
@@ -42,14 +42,14 @@ export class Zflix {
 
         if (!subtitlesAll.length) {
           const okay = await prompt.noYes(
-            `No subtitles found for "${languageName}", play it anyway?`
+            `No subtitles found for "${languageName}", play it anyway?`,
           );
 
           if (!okay) return;
         } else {
           const subtitles = await Utils.prompt.subtitles(
               "Which subtitles?",
-              subtitlesAll
+              subtitlesAll,
             ),
             stream = await Utils.subtitles.download(subtitles);
 
@@ -66,13 +66,13 @@ export class Zflix {
         "Which app?",
         Utils.prompt.parseList(
           Config.outputs.available,
-          Config.outputs.favorites
-        )
+          Config.outputs.favorites,
+        ),
       );
 
       webtorrentOptions = Utils.webtorrent.options.setApp(
         webtorrentOptions,
-        app
+        app,
       );
     }
 
@@ -89,7 +89,7 @@ export class Zflix {
 
       if (!torrents.length)
         return console.error(
-          colors.red(`No torrents found for "${colors.bold(queryOrTorrent)}"`)
+          colors.red(`No torrents found for "${colors.bold(queryOrTorrent)}"`),
         );
 
       torrent = await this.getMagnet(torrents[0]);
@@ -104,7 +104,7 @@ export class Zflix {
     query: string,
     rows = Config.torrents.limit,
     provider = Config.torrents.providers.active,
-    providers = Config.torrents.providers.available
+    providers = Config.torrents.providers.available,
   ) {
     const hasProvider = !!provider;
 
@@ -135,7 +135,7 @@ export class Zflix {
       spinner.stop();
 
       console.error(
-        colors.yellow(`No torrents found via "${colors.bold(provider)}"`)
+        colors.yellow(`No torrents found via "${colors.bold(provider)}"`),
       );
 
       const nextProviders = without(providers, provider),
@@ -157,8 +157,8 @@ export class Zflix {
       if (!torrents.length) {
         console.error(
           colors.yellow(
-            `No torrents found for "${colors.bold(query)}", try another query.`
-          )
+            `No torrents found for "${colors.bold(query)}", try another query.`,
+          ),
         );
 
         continue;
@@ -191,17 +191,21 @@ export class Zflix {
     }
   }
 
-  private async stream(torrent: string, webtorrentOptions: string[] = []) {
-    webtorrentOptions = Utils.webtorrent.options.parse(
-      webtorrentOptions,
-      Config.webtorrent.options
+  private stream(torrent: string, webtorrentOptions: string[] = []) {
+    torrent = torrent.replace(
+      /urn:btih:([a-fA-F0-9]{40})/gi,
+      (_, hash) => `urn:btih:${hash.toLowerCase()}`,
     );
 
-    const { execaSync } = await import("execa");
-    const execArgs = ["webtorrent", "download", torrent, ...webtorrentOptions];
+    webtorrentOptions = Utils.webtorrent.options.parse(
+      webtorrentOptions,
+      Config.webtorrent.options,
+    );
 
-    execaSync("npx", execArgs, {
-      cwd: resolve(__dirname, ".."),
+    const webtorrentBin = require.resolve("webtorrent-cli/bin/cmd.js");
+    const execArgs = [webtorrentBin, torrent, ...webtorrentOptions];
+
+    spawnSync(process.execPath, execArgs, {
       stdio: "inherit",
     });
   }
