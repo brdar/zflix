@@ -48,6 +48,24 @@ zflix -- --vlc --port 1234
 zflix Sintel -- --vlc --port 1234
 ```
 
+#### Download only
+
+If you just want to download a torrent to your configured `downloads.path` without streaming it to any player, pick "Download" from the app list in the wizard, or pass the `--download` flag:
+
+```shell
+zflix Sintel -- --download
+```
+
+In this mode the process quits automatically once the download completes, unless you explicitly also pass `--keep-seeding`. You can make download-only the default behavior by putting this in your `~/.zflix.json`:
+
+```js
+{
+  "outputs": {
+    "favorites": ["Download"]
+  }
+}
+```
+
 ## Configuration
 
 You can customize `zflix` to your likings via a `~/.zflix.json` file.

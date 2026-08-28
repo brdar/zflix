@@ -32,6 +32,7 @@ const Config = {
       "stdout",
     ],
     available: [
+      "Download",
       "Airplay",
       "Chromecast",
       "DLNA",

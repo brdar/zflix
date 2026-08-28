@@ -135,17 +135,28 @@ const Utils = {
   webtorrent: {
     options: {
       appRe: new RegExp(`^--(${Config.outputs.supported.join("|")})$`, "i"),
+      downloadRe: /^--download$/i,
       outRe: /^--(o|out)$/i,
       subtitlesRe: /^--subtitles$/i,
+      keepSeeding: "--keep-seeding",
 
       isOptionSet(options: string[], regex) {
         return !!options.find((option) => !!option.match(regex));
       },
 
       isAppSet(options: string[]) {
+        return (
+          Utils.webtorrent.options.isOptionSet(
+            options,
+            Utils.webtorrent.options.appRe,
+          ) || Utils.webtorrent.options.isDownloadSet(options)
+        );
+      },
+
+      isDownloadSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.appRe,
+          Utils.webtorrent.options.downloadRe,
         );
       },
 
@@ -228,6 +239,8 @@ const Utils = {
       },
 
       parse(dynamics: string[], defaults: string[] = []) {
+        const { appRe, downloadRe, keepSeeding } = Utils.webtorrent.options;
+
         /* ENSURING NO DUPLICATE --APP SWITCH */
 
         if (
@@ -235,7 +248,7 @@ const Utils = {
           Utils.webtorrent.options.isAppSet(defaults)
         ) {
           defaults = defaults.filter(
-            (option) => !option.match(Utils.webtorrent.options.appRe),
+            (option) => !option.match(appRe) && !option.match(downloadRe),
           );
         }
 
@@ -256,12 +269,41 @@ const Utils = {
           );
         }
 
+        /* HANDLING DOWNLOAD-ONLY MODE */
+
+        const isDownload = Utils.webtorrent.options.isDownloadSet(options);
+
+        if (isDownload) {
+          /* DOWNLOAD WINS OVER PLAYERS, AND ITS SENTINEL IS INTERNAL-ONLY */
+
+          options = options.filter(
+            (option) => !option.match(appRe) && !option.match(downloadRe),
+          );
+
+          /* DOWNLOADS SHOULD QUIT WHEN DONE, UNLESS EXPLICITLY ASKED TO SEED */
+
+          if (!dynamics.includes(keepSeeding)) {
+            options = options.filter((option) => option !== keepSeeding);
+          }
+        }
+
         /* ENSURING --OUT SETTING */
 
         if (!Utils.webtorrent.options.isOutSet(options)) {
-          const outPath = Config.downloads.save
-            ? Config.downloads.path
-            : temp.mkdirSync("zflix-");
+          const outPath =
+            Config.downloads.save || isDownload
+              ? Config.downloads.path
+              : temp.mkdirSync("zflix-");
+
+          if (isDownload && !Config.downloads.save) {
+            console.error(
+              colors.yellow(
+                `Download-only mode: saving to "${colors.bold(
+                  Config.downloads.path,
+                )}" (ignoring ${colors.bold("downloads.save")} being disabled)`,
+              ),
+            );
+          }
 
           options = Utils.webtorrent.options.setOut(options, outPath);
         }
