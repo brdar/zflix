@@ -100,6 +100,27 @@ export class Zflix {
     return this.stream(torrent, webtorrentOptions);
   }
 
+  async modernDownload(queryOrTorrent: string) {
+    let torrent = queryOrTorrent;
+
+    try {
+      parseTorrent(queryOrTorrent);
+    } catch (e) {
+      const torrents = await this.getTorrents(queryOrTorrent, 1);
+
+      if (!torrents.length)
+        return console.error(
+          colors.red(`No torrents found for "${colors.bold(queryOrTorrent)}"`),
+        );
+
+      torrent = await this.getMagnet(torrents[0]);
+
+      if (!torrent) return console.error(colors.red("Magnet not found."));
+    }
+
+    return this.downloadAria2(torrent);
+  }
+
   private async getTorrents(
     query: string,
     rows = Config.torrents.limit,
@@ -188,6 +209,34 @@ export class Zflix {
       return results[Object.keys(results)[0]] || [];
     } catch (e) {
       return [];
+    }
+  }
+
+  private async downloadAria2(torrent: string) {
+    const trackers = (await this.getTrackers()).filter((tracker) =>
+      /^(?:udp|https?):\/\//i.test(tracker),
+    ),
+      args = [
+        `--dir=${Config.downloads.path}`,
+        "--enable-dht=true",
+        "--bt-enable-lpd=true",
+        "--bt-max-peers=100",
+        "--seed-time=0",
+        ...(trackers.length ? [`--bt-tracker=${trackers.join(",")}`] : []),
+        ...Config.modernDownload.options,
+        torrent,
+      ];
+
+    const proc = spawnSync("aria2c", args, {
+      stdio: "inherit",
+    });
+
+    if (proc.error) {
+      console.error(
+        colors.red(
+          `Failed to run "${colors.bold("aria2c")}". Install it with: ${colors.bold("brew install aria2")}`,
+        ),
+      );
     }
   }
 

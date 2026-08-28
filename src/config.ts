@@ -201,6 +201,9 @@ const Config = {
     ],
     trackersListUrl: null, // e.g. "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt", for fetching fresh trackers at runtime
   },
+  modernDownload: {
+    options: [], // Custom options to always pass to aria2c
+  },
   prompt: {
     fullscreen: true,
     rows: 10,

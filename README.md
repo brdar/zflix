@@ -66,6 +66,18 @@ In this mode the process quits automatically once the download completes, unless
 }
 ```
 
+#### Modern download only (aria2)
+
+For maximum raw download speed you can bypass WebTorrent entirely and download with [aria2](https://aria2.github.io/) instead:
+
+```shell
+brew install aria2 # One-time install
+zflix --modern-download-only Sintel
+zflix --modern-download-only "magnet:?xt=urn:btih:..."
+```
+
+It searches and resolves magnets just like the other modes, downloads to your configured `downloads.path` (using your `webtorrent.trackers` list, including `trackersListUrl` if set), and quits when the download completes. Extra `aria2c` arguments can be appended via the `modernDownload.options` array in `~/.zflix.json` — e.g. `"modernDownload": { "options": ["--seed-time=60"] }` to keep seeding for an hour after finishing.
+
 ## Configuration
 
 You can customize `zflix` to your likings via a `~/.zflix.json` file.

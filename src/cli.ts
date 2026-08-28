@@ -12,7 +12,11 @@ export async function cli() {
     .version(version)
     .argument("[title|torrent]", "Video title or torrent identifier")
     .argument("[-- webtorrent options...]", "WebTorrent options")
-    .action(async (args) => {
+    .option(
+      "--modern-download-only",
+      "Download only, using aria2 instead of WebTorrent",
+    )
+    .action(async (args, options) => {
       await Utils.checkConnection();
 
       updater({ name, version });
@@ -29,6 +33,15 @@ export async function cli() {
           : [];
 
       const zflix = new Zflix();
+
+      if (options.modernDownloadOnly) {
+        if (!queryOrTorrent)
+          return console.error(
+            "Please provide a title or torrent identifier to download.",
+          );
+
+        return zflix.modernDownload(queryOrTorrent);
+      }
 
       if (!queryOrTorrent) return zflix.wizard(webtorrentOptions);
 
