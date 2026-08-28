@@ -202,6 +202,11 @@ export class Zflix {
       Config.webtorrent.options,
     );
 
+    webtorrentOptions = Utils.webtorrent.options.setAnnounces(
+      webtorrentOptions,
+      Config.webtorrent.trackers,
+    );
+
     const webtorrentBin = require.resolve("webtorrent-cli/bin/cmd.js");
     const execArgs = [webtorrentBin, torrent, ...webtorrentOptions];
 

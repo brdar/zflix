@@ -95,9 +95,34 @@ These are the settings available:
   "webtorrent": { // WebTorrent-related options
     "options": [ // Custom options to always pass to WebTorrent
       '--keep-seeding'
+    ],
+    "trackers": [ // Extra trackers to always announce to, improving peer discovery
+      "udp://tracker.opentrackr.org:1337/announce",
+      "..."
     ]
   }
 }
+```
+
+#### Improving download speed
+
+If you're connected to only a fraction of the swarm, you're most likely just not discovering enough peers. `zflix` automatically announces to the extra trackers listed in `webtorrent.trackers`, on top of any trackers already embedded in the magnet link, which usually increases the number of peers discovered significantly. You can replace that list entirely via `~/.zflix.json` — e.g. with a fresh list from [ngosang/trackerslist](https://github.com/ngosang/trackerslist):
+
+```js
+{
+  "webtorrent": {
+    "trackers": [
+      "udp://tracker.opentrackr.org:1337/announce",
+      "udp://open.stealth.si:80/announce"
+    ]
+  }
+}
+```
+
+You can also pass extra trackers ad-hoc via WebTorrent's `--announce` option:
+
+```shell
+zflix Sintel -- --announce "udp://tracker.opentrackr.org:1337/announce"
 ```
 
 ## License

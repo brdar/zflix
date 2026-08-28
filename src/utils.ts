@@ -181,6 +181,32 @@ const Utils = {
         return options;
       },
 
+      getAnnounces(options: string[]) {
+        const urls: string[] = [];
+
+        options.forEach((option, index) => {
+          if (
+            /^(?:--announce|-a)$/i.test(option) &&
+            options[index + 1] !== undefined
+          )
+            urls.push(options[index + 1].toLowerCase());
+        });
+
+        return urls;
+      },
+
+      setAnnounces(options: string[], urls: string[]) {
+        const existing = Utils.webtorrent.options.getAnnounces(options);
+
+        urls.forEach((url) => {
+          if (existing.includes(url.toLowerCase())) return;
+
+          options.push("--announce", url);
+        });
+
+        return options;
+      },
+
       parse(dynamics: string[], defaults: string[] = []) {
         /* ENSURING NO DUPLICATE --APP SWITCH */
 
