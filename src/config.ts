@@ -172,6 +172,7 @@ const Config = {
   webtorrent: {
     options: ["--keep-seeding"],
     trackers: [
+      /* High-uptime UDP trackers */
       "udp://tracker.opentrackr.org:1337/announce",
       "udp://open.stealth.si:80/announce",
       "udp://tracker.torrent.eu.org:451/announce",
@@ -179,8 +180,25 @@ const Config = {
       "udp://tracker.dler.org:6969/announce",
       "udp://explodie.org:6969/announce",
       "udp://tracker.openbittorrent.com:6969/announce",
+      "udp://open.tracker.cl:1337/announce",
+      "udp://tracker.tiny-vps.com:6969/announce",
+      "udp://tracker.filemail.com:6969/announce",
+      "udp://tracker.qu.ax:6969/announce",
+      "udp://tracker-udp.gbitt.info:80/announce",
+      "udp://open.demonii.com:1337/announce",
+      "udp://p4p.arenabg.com:1337/announce",
+      "udp://tracker.zer0day.to:1337/announce",
+      /* HTTP/HTTPS trackers */
+      "https://tracker.tamersunion.org/announce",
+      "https://tracker.gbitt.info/announce",
+      "http://tracker.bt4g.com:2095/announce",
+      /* WebTorrent WebSockets (WSS) */
       "wss://tracker.openwebtorrent.com",
+      "wss://tracker.btorrent.xyz",
+      "wss://tracker.webtorrent.dev",
+      "wss://tracker.files.fm:7073/announce",
     ],
+    trackersListUrl: null, // e.g. "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt", for fetching fresh trackers at runtime
   },
   prompt: {
     fullscreen: true,

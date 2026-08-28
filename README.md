@@ -99,7 +99,8 @@ These are the settings available:
     "trackers": [ // Extra trackers to always announce to, improving peer discovery
       "udp://tracker.opentrackr.org:1337/announce",
       "..."
-    ]
+    ],
+    "trackersListUrl": null // Optionally fetch fresh trackers at runtime from a trackers list URL, e.g. "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"
   }
 }
 ```
@@ -123,6 +124,16 @@ You can also pass extra trackers ad-hoc via WebTorrent's `--announce` option:
 
 ```shell
 zflix Sintel -- --announce "udp://tracker.opentrackr.org:1337/announce"
+```
+
+If you'd rather always use a freshly-updated list, set `webtorrent.trackersListUrl` in `~/.zflix.json` and its contents will be fetched at runtime and merged with your static `trackers` list (if the fetch fails, the static list is used as a fallback):
+
+```js
+{
+  "webtorrent": {
+    "trackersListUrl": "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"
+  }
+}
 ```
 
 ## License

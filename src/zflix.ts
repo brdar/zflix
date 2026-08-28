@@ -76,7 +76,7 @@ export class Zflix {
       );
     }
 
-    this.stream(magnet, webtorrentOptions);
+    await this.stream(magnet, webtorrentOptions);
   }
 
   async lucky(queryOrTorrent: string, webtorrentOptions: string[] = []) {
@@ -191,7 +191,21 @@ export class Zflix {
     }
   }
 
-  private stream(torrent: string, webtorrentOptions: string[] = []) {
+  private async getTrackers() {
+    let trackers = Config.webtorrent.trackers;
+
+    if (Config.webtorrent.trackersListUrl) {
+      const fetched = await Utils.webtorrent.options.fetchTrackers(
+        Config.webtorrent.trackersListUrl,
+      );
+
+      trackers = [...trackers, ...fetched];
+    }
+
+    return trackers;
+  }
+
+  private async stream(torrent: string, webtorrentOptions: string[] = []) {
     torrent = torrent.replace(
       /urn:btih:([a-fA-F0-9]{40})/gi,
       (_, hash) => `urn:btih:${hash.toLowerCase()}`,
@@ -204,7 +218,7 @@ export class Zflix {
 
     webtorrentOptions = Utils.webtorrent.options.setAnnounces(
       webtorrentOptions,
-      Config.webtorrent.trackers,
+      await this.getTrackers(),
     );
 
     const webtorrentBin = require.resolve("webtorrent-cli/bin/cmd.js");

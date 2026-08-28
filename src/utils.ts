@@ -6,7 +6,7 @@ import * as path from "path";
 import prompt from "inquirer-helpers";
 import isOnline from "is-online";
 import * as prettySize from "prettysize";
-import * as request from "request-promise-native";
+import request from "request-promise-native";
 import * as temp from "temp";
 import Config from "./config";
 import { colors } from "./tiny-colors";
@@ -199,12 +199,32 @@ const Utils = {
         const existing = Utils.webtorrent.options.getAnnounces(options);
 
         urls.forEach((url) => {
-          if (existing.includes(url.toLowerCase())) return;
+          const normalized = url.toLowerCase();
 
+          if (existing.includes(normalized)) return;
+
+          existing.push(normalized);
           options.push("--announce", url);
         });
 
         return options;
+      },
+
+      parseTrackersList(content: string) {
+        return String(content)
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => /^[a-z][a-z0-9+.-]*:\/\//i.test(line));
+      },
+
+      async fetchTrackers(url: string, timeout = 3000): Promise<string[]> {
+        try {
+          const content = await request({ url, timeout });
+
+          return Utils.webtorrent.options.parseTrackersList(content);
+        } catch (e) {
+          return [];
+        }
       },
 
       parse(dynamics: string[], defaults: string[] = []) {
