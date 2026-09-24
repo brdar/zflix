@@ -1,0 +1,10 @@
+allowBuilds:
+  bufferutil: true
+  ip-set: true
+  node-datachannel: true
+  protobufjs: true
+  spawn-sync: true
+  utf-8-validate: true
+  utp-native: true
+patchedDependencies:
+  webtorrent-cli@4.1.0: patches/webtorrent-cli@4.1.0.patch

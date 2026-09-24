@@ -48,6 +48,36 @@ zflix -- --vlc --port 1234
 zflix Sintel -- --vlc --port 1234
 ```
 
+#### Download only
+
+If you just want to download a torrent to your configured `downloads.path` without streaming it to any player, pick "Download" from the app list in the wizard, or pass the `--download` flag:
+
+```shell
+zflix Sintel -- --download
+```
+
+In this mode the process quits automatically once the download completes, unless you explicitly also pass `--keep-seeding`. You can make download-only the default behavior by putting this in your `~/.zflix.json`:
+
+```js
+{
+  "outputs": {
+    "favorites": ["Download"]
+  }
+}
+```
+
+#### Modern download only (aria2)
+
+For maximum raw download speed you can bypass WebTorrent entirely and download with [aria2](https://aria2.github.io/) instead:
+
+```shell
+brew install aria2 # One-time install
+zflix --modern-download-only Sintel
+zflix --modern-download-only "magnet:?xt=urn:btih:..."
+```
+
+It searches and resolves magnets just like the other modes, downloads to your configured `downloads.path` (using your `webtorrent.trackers` list, including `trackersListUrl` if set), and quits when the download completes. Extra `aria2c` arguments can be appended via the `modernDownload.options` array in `~/.zflix.json` — e.g. `"modernDownload": { "options": ["--seed-time=60"] }` to keep seeding for an hour after finishing.
+
 ## Configuration
 
 You can customize `zflix` to your likings via a `~/.zflix.json` file.
@@ -95,7 +125,43 @@ These are the settings available:
   "webtorrent": { // WebTorrent-related options
     "options": [ // Custom options to always pass to WebTorrent
       '--keep-seeding'
+    ],
+    "trackers": [ // Extra trackers to always announce to, improving peer discovery
+      "udp://tracker.opentrackr.org:1337/announce",
+      "..."
+    ],
+    "trackersListUrl": null // Optionally fetch fresh trackers at runtime from a trackers list URL, e.g. "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"
+  }
+}
+```
+
+#### Improving download speed
+
+If you're connected to only a fraction of the swarm, you're most likely just not discovering enough peers. `zflix` automatically announces to the extra trackers listed in `webtorrent.trackers`, on top of any trackers already embedded in the magnet link, which usually increases the number of peers discovered significantly. You can replace that list entirely via `~/.zflix.json` — e.g. with a fresh list from [ngosang/trackerslist](https://github.com/ngosang/trackerslist):
+
+```js
+{
+  "webtorrent": {
+    "trackers": [
+      "udp://tracker.opentrackr.org:1337/announce",
+      "udp://open.stealth.si:80/announce"
     ]
+  }
+}
+```
+
+You can also pass extra trackers ad-hoc via WebTorrent's `--announce` option:
+
+```shell
+zflix Sintel -- --announce "udp://tracker.opentrackr.org:1337/announce"
+```
+
+If you'd rather always use a freshly-updated list, set `webtorrent.trackersListUrl` in `~/.zflix.json` and its contents will be fetched at runtime and merged with your static `trackers` list (if the fetch fails, the static list is used as a fallback):
+
+```js
+{
+  "webtorrent": {
+    "trackersListUrl": "https://raw.githubusercontent.com/ngosang/trackerslist/master/trackers_best.txt"
   }
 }
 ```

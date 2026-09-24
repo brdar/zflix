@@ -1,13 +1,16 @@
+// @ts-nocheck
 import { IS_ENABLED } from "./constants";
 import type { Modifier, ChainedModifier, Modifiers } from "./types";
 
 /* HELPERS */
 
-function chain(modifier: Modifier) {
+function chain(modifier: any): any {
   return new Proxy(modifier, {
-    get(target, prop) {
+    get(target: any, prop: any) {
       if (prop in colors) {
-        return chain((string) => modifier(colors[prop](string)));
+        return chain((string: string) =>
+          modifier((colors as any)[prop](string)),
+        );
       } else {
         return target[prop];
       }
@@ -19,8 +22,9 @@ function wrap(start: number, end: number): ChainedModifier {
   return chain((string: string): string => {
     if (!IS_ENABLED) return string;
     return `\u001B[${start}m${string}\u001B[${end}m`;
-  });
+  }) as unknown as ChainedModifier;
 }
+
 export const colors: Modifiers = {
   /* MODIFIERS */
   reset: wrap(0, 0),
@@ -32,7 +36,7 @@ export const colors: Modifiers = {
   inverse: wrap(7, 27),
   hidden: wrap(8, 28),
   strikethrough: wrap(9, 29),
-  /* FOREGOUND */
+  /* FOREGROUND */
   black: wrap(30, 39),
   red: wrap(31, 39),
   green: wrap(32, 39),

@@ -1,0 +1,31 @@
+diff --git a/bin/cmd.js b/bin/cmd.js
+index a03756bfbf88f2a6737caf4dc56225c9791ee009..ba0ee72c47a2e06727c34792fe7006914e6cc6d7 100755
+--- a/bin/cmd.js
++++ b/bin/cmd.js
+@@ -325,6 +325,26 @@ async function runDownload (torrentId) {
+     })
+   })
+ 
++  torrent.on('ready', () => {
++    // zflix patch: spread piece-selection cursors across the whole torrent
++    // instead of WebTorrent's default single front-to-back selection, so
++    // peers holding later pieces are utilized from the start too.
++    if (torrent.so) return
++
++    const CHUNKS = 32
++    const total = torrent.pieces.length
++
++    if (total < CHUNKS * 4) return
++
++    torrent.deselect(0, total - 1, 0)
++
++    const chunkSize = Math.ceil(total / CHUNKS)
++
++    for (let from = 0; from < total; from += chunkSize) {
++      torrent.select(from, Math.min(from + chunkSize - 1, total - 1), 0)
++    }
++  })
++
+   torrent.on('done', () => {
+     torrentCount -= 1
+     if (!argv.quiet) {

@@ -1,12 +1,12 @@
 import { difference, isNumber, isString, indexOf } from "lodash";
-import * as filesizeParser from "filesize-parser";
+import filesizeParser from "filesize-parser";
 import { createWriteStream } from "fs";
 import * as inquirer from "inquirer";
 import * as path from "path";
 import prompt from "inquirer-helpers";
 import isOnline from "is-online";
 import * as prettySize from "prettysize";
-import * as request from "request-promise-native";
+import request from "request-promise-native";
 import * as temp from "temp";
 import Config from "./config";
 import { colors } from "./tiny-colors";
@@ -17,7 +17,7 @@ const Utils = {
 
     if (!online)
       throw new Error(
-        colors.red("Looks like you are offline, try again later.\n")
+        colors.red("Looks like you are offline, try again later.\n"),
       );
   },
 
@@ -135,31 +135,42 @@ const Utils = {
   webtorrent: {
     options: {
       appRe: new RegExp(`^--(${Config.outputs.supported.join("|")})$`, "i"),
+      downloadRe: /^--download$/i,
       outRe: /^--(o|out)$/i,
       subtitlesRe: /^--subtitles$/i,
+      keepSeeding: "--keep-seeding",
 
       isOptionSet(options: string[], regex) {
         return !!options.find((option) => !!option.match(regex));
       },
 
       isAppSet(options: string[]) {
+        return (
+          Utils.webtorrent.options.isOptionSet(
+            options,
+            Utils.webtorrent.options.appRe,
+          ) || Utils.webtorrent.options.isDownloadSet(options)
+        );
+      },
+
+      isDownloadSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.appRe
+          Utils.webtorrent.options.downloadRe,
         );
       },
 
       isSubtitlesSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.subtitlesRe
+          Utils.webtorrent.options.subtitlesRe,
         );
       },
 
       isOutSet(options: string[]) {
         return Utils.webtorrent.options.isOptionSet(
           options,
-          Utils.webtorrent.options.outRe
+          Utils.webtorrent.options.outRe,
         );
       },
 
@@ -181,7 +192,55 @@ const Utils = {
         return options;
       },
 
+      getAnnounces(options: string[]) {
+        const urls: string[] = [];
+
+        options.forEach((option, index) => {
+          if (
+            /^(?:--announce|-a)$/i.test(option) &&
+            options[index + 1] !== undefined
+          )
+            urls.push(options[index + 1].toLowerCase());
+        });
+
+        return urls;
+      },
+
+      setAnnounces(options: string[], urls: string[]) {
+        const existing = Utils.webtorrent.options.getAnnounces(options);
+
+        urls.forEach((url) => {
+          const normalized = url.toLowerCase();
+
+          if (existing.includes(normalized)) return;
+
+          existing.push(normalized);
+          options.push("--announce", url);
+        });
+
+        return options;
+      },
+
+      parseTrackersList(content: string) {
+        return String(content)
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => /^[a-z][a-z0-9+.-]*:\/\//i.test(line));
+      },
+
+      async fetchTrackers(url: string, timeout = 3000): Promise<string[]> {
+        try {
+          const content = await request({ url, timeout });
+
+          return Utils.webtorrent.options.parseTrackersList(content);
+        } catch (e) {
+          return [];
+        }
+      },
+
       parse(dynamics: string[], defaults: string[] = []) {
+        const { appRe, downloadRe, keepSeeding } = Utils.webtorrent.options;
+
         /* ENSURING NO DUPLICATE --APP SWITCH */
 
         if (
@@ -189,7 +248,7 @@ const Utils = {
           Utils.webtorrent.options.isAppSet(defaults)
         ) {
           defaults = defaults.filter(
-            (option) => !option.match(Utils.webtorrent.options.appRe)
+            (option) => !option.match(appRe) && !option.match(downloadRe),
           );
         }
 
@@ -206,16 +265,45 @@ const Utils = {
         ) {
           options = Utils.webtorrent.options.setApp(
             dynamics,
-            Config.outputs.favorites[0] || Config.outputs.available[0]
+            Config.outputs.favorites[0] || Config.outputs.available[0],
           );
+        }
+
+        /* HANDLING DOWNLOAD-ONLY MODE */
+
+        const isDownload = Utils.webtorrent.options.isDownloadSet(options);
+
+        if (isDownload) {
+          /* DOWNLOAD WINS OVER PLAYERS, AND ITS SENTINEL IS INTERNAL-ONLY */
+
+          options = options.filter(
+            (option) => !option.match(appRe) && !option.match(downloadRe),
+          );
+
+          /* DOWNLOADS SHOULD QUIT WHEN DONE, UNLESS EXPLICITLY ASKED TO SEED */
+
+          if (!dynamics.includes(keepSeeding)) {
+            options = options.filter((option) => option !== keepSeeding);
+          }
         }
 
         /* ENSURING --OUT SETTING */
 
         if (!Utils.webtorrent.options.isOutSet(options)) {
-          const outPath = Config.downloads.save
-            ? Config.downloads.path
-            : temp.mkdirSync("zflix-");
+          const outPath =
+            Config.downloads.save || isDownload
+              ? Config.downloads.path
+              : temp.mkdirSync("zflix-");
+
+          if (isDownload && !Config.downloads.save) {
+            console.error(
+              colors.yellow(
+                `Download-only mode: saving to "${colors.bold(
+                  Config.downloads.path,
+                )}" (ignoring ${colors.bold("downloads.save")} being disabled)`,
+              ),
+            );
+          }
 
           options = Utils.webtorrent.options.setOut(options, outPath);
         }
